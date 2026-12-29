@@ -6,11 +6,15 @@ This is a project with Rahma Benhassoun (Rothbart Lab).
 
 ## Usage
 
+### Overview
+
+Cells are segmented with [Cellpose](https://github.com/MouseLand/cellpose) (Cellpose-SAM) on a contrast-enhanced version of each image. Cells that contain blue (X-gal) staining are then identified by color matching, and each cell is reported as blue (senescent) or not.
+
 ### Images
 
 The original dataset consisted of stitched images from the ZEISS Axio Observer 7
 microscope, captured at 10x. Since this resulted in very large images (~4 GB), the
-original image tiles had toe re-exported.
+original image tiles had to be re-exported.
 
 #### Un-tiling images
 
@@ -40,6 +44,8 @@ This step uses ZEN lite (version 3.13).
 
 4. Select **Apply**
 
+The exported TIFF tiles are the input for the analysis below.
+
 ### Setup and installation
 
 #### Using uv (Recommended)
@@ -63,9 +69,10 @@ This project uses [uv](https://docs.astral.sh/uv/) to manage virtual environment
    uv sync
    ```
 
-4. Run the analysis
+4. Run the analysis (run from inside the `analysis` folder, as the paths in the script are relative)
    ```bash
-   uv run analysis/analysis_script.py
+   cd analysis
+   uv run 20260728_run01.py
    ```
 
 #### Using venv and pip
@@ -95,13 +102,37 @@ This project uses [uv](https://docs.astral.sh/uv/) to manage virtual environment
    python -m pip install -e .
    ```
 
-5. Run the analysis script
+5. Run the analysis script (from inside the `analysis` folder)
    ```bash
-   python -m analysis.20260728_run01.py
-
-   # or
-   python analysis/20260728_run01.py
+   cd analysis
+   python 20260728_run01.py
    ```
+
+## Analysis
+
+The analysis is run with `core.process_directory(input_dir, output_dir, img_chunk_size=50)`. See [analysis/20260728_run01.py](analysis/20260728_run01.py) for an example:
+
+```python
+from shared import core
+
+core.process_directory("../data/Dataset1", "../processed/output", img_chunk_size=5)
+```
+
+* `input_dir`: folder containing the exported `.tif` images. Sub-folders are searched, and the folder structure is reproduced in the output.
+* `output_dir`: the output folder.
+* `img_chunk_size`: number of images that are loaded and segmented together. Reduce this if you run out of memory.
+
+The Cellpose model runs on the GPU, so a CUDA-capable GPU is required.
+
+### Output files
+
+For each image `<name>.tif`, the following files are saved:
+
+1. `<name>_mask.tif` - the cell labels from Cellpose.
+2. `<name>_rawdata.csv` - data per cell (label, area, centroid, number of blue pixels, and whether the cell is blue).
+3. `<name>_overlay.png` - an overlay of the cell outlines and the blue regions (magenta outlines).
+
+In addition, `summary.csv` in the output folder lists the number of cells and the number of blue cells for each image.
 
 ## Issues
 
@@ -135,4 +166,4 @@ Please review the Acknowledgement and Authorship Guidelines on [VAI's Core Techn
 ## Changelog
 
 ### v0.1.0 (2026-07-28)
-* Reworked the analysis to include Cellpose-SAM segmentation ([OIC-318](https://varioic.atlassian.net/browse/OIC-318))
+* [ADDED] `process_directory()` to segment cells using Cellpose-SAM, identify blue (SA-β-gal positive) cells, and export cell masks, per-cell data, overlays and a summary table ([OIC-318](https://varioic.atlassian.net/browse/OIC-318))
